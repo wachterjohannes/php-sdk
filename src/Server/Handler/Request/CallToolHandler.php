@@ -13,6 +13,7 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\StructuredContent;
+use Mcp\Schema\Extension\ExtensionResultInterface;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -37,7 +38,7 @@ use Psr\Log\NullLogger;
  * A tools/call answers with the tool's output or, under MRTR, with a request
  * for the input it still needs.
  *
- * @implements RequestHandlerInterface<CallToolResult|InputRequiredResult>
+ * @implements RequestHandlerInterface<CallToolResult|InputRequiredResult|ExtensionResultInterface>
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  * @author Tobias Nyholm <tobias.nyholm@gmail.com>
@@ -61,7 +62,7 @@ final class CallToolHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<CallToolResult|InputRequiredResult>|Error
+     * @return Response<CallToolResult|InputRequiredResult|ExtensionResultInterface>|Error
      */
     public function handle(Request $request, SessionInterface $session): Response|Error
     {
@@ -101,7 +102,7 @@ final class CallToolHandler implements RequestHandlerInterface
             $result = $this->referenceHandler->handle($reference, $arguments);
 
             // An ask is a result in its own right, not tool output.
-            if ($result instanceof InputRequiredResult) {
+            if ($result instanceof InputRequiredResult || $result instanceof ExtensionResultInterface) {
                 return new Response($request->getId(), $result);
             }
 

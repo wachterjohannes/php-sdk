@@ -12,14 +12,14 @@
 namespace Mcp\Schema\Extension\Files;
 
 use Mcp\Schema\Exception\InvalidArgumentException;
-use Mcp\Schema\JsonRpc\ResultInterface;
+use Mcp\Schema\Extension\ExtensionResultInterface;
 
 /**
  * Tells the client to upload files out of band and then retry the call.
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
-final class UploadRequiredResult implements ResultInterface
+final class UploadRequiredResult implements ExtensionResultInterface
 {
     public const RESULT_TYPE = 'upload_required';
 
