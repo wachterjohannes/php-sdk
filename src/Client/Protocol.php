@@ -11,6 +11,7 @@
 
 namespace Mcp\Client;
 
+use Mcp\Client\Exception\ExceptionInterface;
 use Mcp\Client\Exception\InvalidArgumentException;
 use Mcp\Client\Exception\RequestCancelledException;
 use Mcp\Client\Exception\TimeoutException;
@@ -22,6 +23,7 @@ use Mcp\Client\State\ClientStateInterface;
 use Mcp\Client\Stateless\HeaderFactory;
 use Mcp\Client\Stateless\InputRequestResolver;
 use Mcp\Client\Stateless\RequestEnvelope;
+use Mcp\Client\Stateless\ResultContinuationInterface;
 use Mcp\Client\Stateless\ToolCatalog;
 use Mcp\Client\Transport\HeaderAwareTransportInterface;
 use Mcp\Client\Transport\HttpTransport;
@@ -102,12 +104,14 @@ class Protocol
     /**
      * @param RequestHandlerInterface<mixed>[] $requestHandlers
      * @param NotificationHandlerInterface[]   $notificationHandlers
+     * @param ResultContinuationInterface[]    $resultContinuations
      */
     public function __construct(
         private readonly array $requestHandlers = [],
         array $notificationHandlers = [],
         ?MessageFactory $messageFactory = null,
         ?LoggerInterface $logger = null,
+        private readonly array $resultContinuations = [],
     ) {
         $this->state = new ClientState();
         $this->messageFactory = $messageFactory ?? MessageFactory::make();
@@ -574,6 +578,8 @@ class Protocol
                 return $this->exchange($payload, $timeout, $cancellation, $deadline);
             }
 
+            $continued = [];
+
             for ($attempt = 0; $attempt < self::MAX_ROUND_TRIPS; ++$attempt) {
                 $response = $this->exchange($payload, $timeout, $cancellation, $deadline);
 
@@ -590,7 +596,30 @@ class Protocol
                 $asked = InputRequestResolver::asked($response->result);
 
                 if (null === $asked) {
-                    return $response;
+                    $continuation = $this->continuationFor($response->result);
+
+                    if (null === $continuation) {
+                        return $response;
+                    }
+
+                    if (isset($continued[$continuation::class])) {
+                        return Error::forInternalError('The server sent a second result of a type that is handled once per call.');
+                    }
+                    $continued[$continuation::class] = true;
+
+                    try {
+                        $continuation->handle($response->result, $payload['params'] ?? []);
+                    } catch (ExceptionInterface $e) {
+                        return Error::forInternalError($e->getMessage());
+                    }
+
+                    unset($payload['params']['inputResponses'], $payload['params']['requestState']);
+
+                    if (\is_string($response->result['requestState'] ?? null)) {
+                        $payload['params']['requestState'] = $response->result['requestState'];
+                    }
+
+                    continue;
                 }
 
                 // A fresh `inputResponses`/`requestState` pair every round, never
@@ -625,6 +654,20 @@ class Protocol
         } finally {
             $this->progressToken = null;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function continuationFor(array $result): ?ResultContinuationInterface
+    {
+        foreach ($this->resultContinuations as $continuation) {
+            if ($continuation->supports($result)) {
+                return $continuation;
+            }
+        }
+
+        return null;
     }
 
     /**

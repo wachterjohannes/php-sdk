@@ -15,6 +15,7 @@ use Mcp\Client\Exception\InvalidArgumentException;
 use Mcp\Client\Exception\LogicException;
 use Mcp\Client\Handler\Notification\NotificationHandlerInterface;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
+use Mcp\Client\Stateless\ResultContinuationInterface;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Extension\ExtensionInterface;
@@ -49,6 +50,9 @@ final class Builder
 
     /** @var RequestHandlerInterface<mixed>[] */
     private array $requestHandlers = [];
+
+    /** @var list<ResultContinuationInterface> */
+    private array $resultContinuations = [];
 
     /**
      * Set the client name and version.
@@ -184,6 +188,16 @@ final class Builder
     }
 
     /**
+     * Handle a result type an extension defines, then retry the call (see {@see ResultContinuationInterface}).
+     */
+    public function addResultContinuation(ResultContinuationInterface $continuation): self
+    {
+        $this->resultContinuations[] = $continuation;
+
+        return $this;
+    }
+
+    /**
      * Build the client instance.
      */
     public function build(): Client
@@ -219,6 +233,7 @@ final class Builder
             requestHandlers: $this->requestHandlers,
             notificationHandlers: $this->notificationHandlers,
             logger: $logger,
+            resultContinuations: $this->resultContinuations,
         );
 
         return new Client($protocol, $config, $logger);

@@ -12,6 +12,15 @@ All notable changes to `mcp/sdk` will be documented in this file.
 ### Server
 
 * Fix const validation errors always reporting the expected value as null.
+* Add the experimental File Uploads extension (`io.modelcontextprotocol/files`): `FileUploads`, `FileArgument` and `UploadTargetProviderInterface`. A tool can return an `ExtensionResultInterface` from `tools/call`.
+
+### Client
+
+* Add the experimental File Uploads extension: `UploadContinuation`, `FileTransfer` and `FileTransferPolicy`. `Builder::addResultContinuation()` handles a result type an extension defines, then retries the call.
+
+### Schema
+
+* Add the types of the File Uploads extension under `Mcp\Schema\Extension\Files`.
 
 0.10.0
 ------

@@ -55,6 +55,7 @@ nav:
       - advanced/index.md
       - Events: advanced/events.md
       - Protocol extensions: advanced/extensions.md
+      - File uploads: advanced/file-uploads.md
       - Custom message handlers: advanced/custom-handlers.md
   - Project:
       - Deprecation policy: deprecation-policy.md

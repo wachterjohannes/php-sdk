@@ -6,6 +6,8 @@ Everything here is optional. A working server needs none of it.
   errors and notifications. Useful for metrics, audit logs and debugging.
 * **[Protocol extensions](extensions.md)** — opt-in extensions announced during
   capability negotiation, including MCP Apps (HTML UI resources).
+* **[File uploads and downloads](file-uploads.md)** — the experimental
+  `io.modelcontextprotocol/files` extension for moving files to and from tools.
 * **[Custom message handlers](custom-handlers.md)** — taking over a JSON-RPC method the
   SDK knows, for example `tools/list`. A new method needs an
   [extension](extensions.md#writing-your-own-extension).
