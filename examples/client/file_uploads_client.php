@@ -14,6 +14,7 @@
  *
  * A small file goes inline. A larger one goes out of band: this client uploads it to the target the server names
  * and retries the call without the caller doing anything. Only targets on an allowed origin are used.
+ * The out-of-band call needs an upload endpoint behind that target. Without one it fails and prints why.
  *
  * Usage:
  *   1. Start the server: php -S 127.0.0.1:8000 examples/server/file-uploads/server.php

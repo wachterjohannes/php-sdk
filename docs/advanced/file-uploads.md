@@ -49,7 +49,13 @@ $server = Server::builder()
 that the bytes arrived. The tool only runs after that. A provider should issue targets that write to a staging
 location, enforce the declared size and accept one write.
 
+Call `receive()` once with every file argument of the call. The upload request must list all files sent out of band.
+
 A tool may return any `ExtensionResultInterface` from `tools/call`. The server sends it as it is.
+
+Not covered yet: consuming a `requestState` once for tools that must not run twice, hiding tools with `x-mcp-file`
+from clients that did not declare the extension, redacting inline `data` in logs, and re-checking the type of arrived
+bytes (the provider does that).
 
 Assumptions of the SDK: out-of-band uploads need the modern era and a `requestState` key. Handshake-era clients can
 upload inline only. The binder is optional in the SDK but required by the draft, so configure it.
@@ -69,6 +75,9 @@ $client = Client::builder()
 
 $client->callTool('save_to_folder', ['folder' => 'x', 'file' => new FileInput('report', 'application/pdf', filesize($path), 'report.pdf')]);
 ```
+
+Out of band needs an upload endpoint behind the target the server names. The example server stages files in a
+directory and expects your endpoint to write the received bytes there.
 
 The host must have the user's approval before it makes the call. The client does the upload and the retry. If an
 upload fails, the call fails and the tool does not run.

@@ -25,13 +25,17 @@ use Mcp\Server\RequestContext;
 /**
  * Receives the file arguments of a tool call.
  *
- * Call {@see self::receive()} first in the tool. It returns the files once every check passed.
- * Otherwise it returns the result the tool must return as it is: a rejection or an upload request.
+ * Call {@see self::receive()} first in the tool, once with every file argument of the call. It returns the files
+ * once every check passed. Otherwise it returns the result the tool must return as it is: a rejection or an
+ * upload request.
  *
  * Assumptions: out-of-band uploads need the modern era (2026-07-28) and a requestState key
  * ({@see \Mcp\Server\Builder::setRequestState()}). The binding of the requestState to the tool name,
  * arguments and principal comes from the configured binder, which should be the
  * {@see \Mcp\Server\Stateless\OriginatingRequestBinder}.
+ *
+ * Not covered yet: consuming a requestState once for tools that must not run twice, hiding `x-mcp-file` tools
+ * from clients that did not declare the extension, and redacting inline `data` from the logs.
  *
  * @see https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md
  *
@@ -81,6 +85,14 @@ final class FileUploads
 
         foreach ($inputs as $id => $input) {
             if ($input->isEmpty()) {
+                if (null !== $input->data && '' !== $input->data) {
+                    return self::reject(\sprintf('The file "%s" is empty but carries data.', $id));
+                }
+
+                if (null !== $input->digest && !$input->digest->matches('')) {
+                    return self::reject(\sprintf('The digest of file "%s" does not match its data.', $id));
+                }
+
                 $uploaded[$id] = new UploadedFile($input, static fn (): string => '');
                 continue;
             }

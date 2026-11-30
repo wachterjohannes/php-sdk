@@ -29,7 +29,7 @@ interface UploadTargetProviderInterface
     public function issue(FileInput $file, RequestContext $context): IssuedUpload;
 
     /**
-     * Confirms that the bytes of a file arrived, re-checks their size and returns them.
+     * Confirms that the bytes of a file arrived, re-checks their size and, if the tool restricts the type, their type, and returns them.
      *
      * Returns null when they did not arrive or fail a check. The tool must not run then.
      */

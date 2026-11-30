@@ -51,6 +51,15 @@ class FileUploadsTest extends TestCase
         $this->assertSame('', $result['a']->contents());
     }
 
+    public function testEmptyFileMustNotCarryDataOrAWrongDigest(): void
+    {
+        $uploads = $this->uploads();
+
+        $this->assertRejected($uploads->receive($this->context(), [new FileInput('a', 'text/plain', 0, data: base64_encode('x'))]));
+        $this->assertRejected($uploads->receive($this->context(), [new FileInput('a', 'text/plain', 0, digest: FileDigest::fromBytes('x'))]));
+        $this->assertIsArray($uploads->receive($this->context(), [new FileInput('a', 'text/plain', 0, digest: FileDigest::fromBytes(''))]));
+    }
+
     public function testRawArrayArgumentsAreAccepted(): void
     {
         $result = $this->uploads()->receive($this->context(), [['id' => 'a', 'mimeType' => 'text/plain', 'size' => 2, 'data' => base64_encode('hi')]]);
