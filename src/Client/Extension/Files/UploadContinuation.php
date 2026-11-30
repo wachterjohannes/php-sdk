@@ -69,6 +69,10 @@ final class UploadContinuation implements ResultContinuationInterface
     {
         $found = [];
         $walk = static function (mixed $node) use (&$walk, &$found): void {
+            if ($node instanceof \JsonSerializable) {
+                $node = json_decode((string) json_encode($node), true);
+            }
+
             $node = $node instanceof \stdClass ? (array) $node : $node;
             if (!\is_array($node)) {
                 return;
